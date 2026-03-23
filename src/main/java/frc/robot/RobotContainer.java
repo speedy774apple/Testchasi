@@ -36,25 +36,26 @@ import frc.robot.subsystems.drive.TunerConstants;
 // import frc.robot.subsystems.climb.ClimbIOReal;
 // import frc.robot.subsystems.climb.ClimbIOSim;
 // import frc.robot.subsystems.climb.climb;
-import frc.robot.subsystems.intake.Intake;
-import frc.robot.subsystems.intake.IntakeIO;
-import frc.robot.subsystems.intake.IntakeIOReal;
-import frc.robot.subsystems.intake.IntakeIOSim;
-import frc.robot.subsystems.intakearm.IntakeArm;
-import frc.robot.subsystems.intakearm.IntakeArmIO;
-import frc.robot.subsystems.intakearm.IntakeArmIOReal;
-import frc.robot.subsystems.intakearm.IntakeArmIOSim;
-import frc.robot.subsystems.shooter.Shooter;
-import frc.robot.subsystems.shooter.ShooterAutoMap;
-import frc.robot.subsystems.shooter.ShooterConstants;
-import frc.robot.subsystems.shooter.ShooterIO;
-import frc.robot.subsystems.shooter.ShooterIOReal;
-import frc.robot.subsystems.shooter.ShooterIOSim;
+// import frc.robot.subsystems.intake.Intake;
+// import frc.robot.subsystems.intake.IntakeIO;
+// import frc.robot.subsystems.intake.IntakeIOReal;
+// import frc.robot.subsystems.intake.IntakeIOSim;
+// import frc.robot.subsystems.intakearm.IntakeArm;
+// import frc.robot.subsystems.intakearm.IntakeArmIO;
+// import frc.robot.subsystems.intakearm.IntakeArmIOReal;
+// import frc.robot.subsystems.intakearm.IntakeArmIOSim;
+// import frc.robot.subsystems.shooter.Shooter;
+// import frc.robot.subsystems.shooter.ShooterAutoMap;
+// import frc.robot.subsystems.shooter.ShooterConstants;
+// import frc.robot.subsystems.shooter.ShooterIO;
+// import frc.robot.subsystems.shooter.ShooterIOReal;
+// import frc.robot.subsystems.shooter.ShooterIOSim;
 import frc.robot.subsystems.vision.*;
 
 
 public class RobotContainer {
     private static final boolean DRIVE_ENABLED = true;
+    private static final Translation2d AIM_TARGET = new Translation2d(11.907, 4.030);
     private static final double AUTO_INTAKE_EVENT_SECONDS = 5.0;
     private static final double AUTO_SHOOT_EVENT_SECONDS = 5.0;
     private static final double SHOOT_STAGE1_SECONDS = 0.5;
@@ -65,11 +66,11 @@ public class RobotContainer {
 
     private final Drive drive;
     private final VisionLocalizer vision;
-    private final Shooter shooter;
-    private final Intake intake;
-    private final IntakeArm intakeArm;
-  //  private final climb climbSubsystem;
-    private final ShooterAutoMap autoMap;
+//     private final Shooter shooter;
+//     private final Intake intake;
+//     private final IntakeArm intakeArm;
+//   //  private final climb climbSubsystem;
+//     private final ShooterAutoMap autoMap;
 
 
     private final CommandXboxController controller;
@@ -96,8 +97,6 @@ public class RobotContainer {
 
     private final POVButton operatorPovUp;
     private final POVButton operatorPovDown;
-
-
     private final LoggedDashboardChooser<Command> autoChooser;
 
 
@@ -172,29 +171,29 @@ public class RobotContainer {
         }
 
 
-        ShooterIO shooterIO = switch (Constants.currentMode) {
-            case REAL -> new ShooterIOReal();
-            case SIM -> new ShooterIOSim();
-            default -> new ShooterIO() {};
-        };
-        shooter = new Shooter(shooterIO);
-        autoMap = new ShooterAutoMap();
+        // ShooterIO shooterIO = switch (Constants.currentMode) {
+        //     case REAL -> new ShooterIOReal();
+        //     case SIM -> new ShooterIOSim();
+        //     default -> new ShooterIO() {};
+        // };
+        // shooter = new Shooter(shooterIO);
+        // autoMap = new ShooterAutoMap();
 
 
-        IntakeIO intakeIO = switch (Constants.currentMode) {
-            case REAL -> new IntakeIOReal();
-            case SIM -> new IntakeIOSim();
-            default -> new IntakeIO() {};
-        };
-        intake = new Intake(intakeIO);
+        // IntakeIO intakeIO = switch (Constants.currentMode) {
+        //     case REAL -> new IntakeIOReal();
+        //     case SIM -> new IntakeIOSim();
+        //     default -> new IntakeIO() {};
+        // };
+        // intake = new Intake(intakeIO);
 
 
-        IntakeArmIO intakeArmIO = switch (Constants.currentMode) {
-            case REAL -> new IntakeArmIOReal();
-            case SIM -> new IntakeArmIOSim();
-            default -> new IntakeArmIO() {};
-        };
-        intakeArm = new IntakeArm(intakeArmIO);
+        // IntakeArmIO intakeArmIO = switch (Constants.currentMode) {
+        //     case REAL -> new IntakeArmIOReal();
+        //     case SIM -> new IntakeArmIOSim();
+        //     default -> new IntakeArmIO() {};
+        // };
+        // intakeArm = new IntakeArm(intakeArmIO);
 
 
         // ClimbIO climbIO = switch (Constants.currentMode) {
@@ -204,9 +203,6 @@ public class RobotContainer {
         // };
         // climbSubsystem = new climb(climbIO);
         vision.setVisionConsumer(drive::addVisionMeasurement);
-
-
-        configureAutoCommands();
         autoChooser = createAutoChooserSafe();
 
 
@@ -222,12 +218,9 @@ public class RobotContainer {
         // Prefer port 1 so keyboard input works without relying on DS connection timing.
         return 1;
     }
-
-
     private LoggedDashboardChooser<Command> createAutoChooserSafe() {
         try {
             SendableChooser<Command> chooser = AutoBuilder.buildAutoChooser();
-            chooser.addOption("hardauto", hardAutoCommand());
             return new LoggedDashboardChooser<>("Auto Choices", chooser);
         } catch (Exception e) {
             DriverStation.reportError(
@@ -235,68 +228,66 @@ public class RobotContainer {
                     e.getStackTrace());
             SendableChooser<Command> fallbackChooser = new SendableChooser<>();
             fallbackChooser.setDefaultOption("Do Nothing", Commands.none());
-            fallbackChooser.addOption("hardauto", hardAutoCommand());
             return new LoggedDashboardChooser<>("Auto Choices", fallbackChooser);
         }
     }
 
+    // private void configureAutoCommands() {
+    //     NamedCommands.registerCommand("Intake", intake.runIntake().withTimeout(AUTO_INTAKE_EVENT_SECONDS));
+    //     // Alias for lowercase marker names in Choreo/PathPlanner.
+    //     NamedCommands.registerCommand("intake", intake.runIntake().withTimeout(AUTO_INTAKE_EVENT_SECONDS));
+    //     NamedCommands.registerCommand("intaketest", intake.runIntake().withTimeout(2));
+    //     NamedCommands.registerCommand("Shoot", autoShootEventCommand());
+    //     NamedCommands.registerCommand("shoot", autoShootEventCommand());
+    //     // NamedCommands.registerCommand("Climb", climbSubsystem.moveOneOutputRevolutionCommand());
+    //     // NamedCommands.registerCommand("climb", climbSubsystem.moveOneOutputRevolutionCommand());
+    //     // NamedCommands.registerCommand("ClimbUp", climbSubsystem.moveOneOutputRevolutionCommand());
+    //     // NamedCommands.registerCommand("climbup", climbSubsystem.moveOneOutputRevolutionCommand());
+    //     // Immediate arm down for starting autos.
+    //     Command armDownAuto = intakeArm.moveDownCommand();
+    //     NamedCommands.registerCommand("ArmDown", armDownAuto);
+    //     NamedCommands.registerCommand("armdown", armDownAuto);
+    //     // delayed version.
+    //     Command armDownDelay1 = Commands.sequence(
+    //             Commands.waitSeconds(1.0),
+    //             intakeArm.moveDownCommand());
+    //     NamedCommands.registerCommand("ArmDownDelay1", armDownDelay1);
+    //     NamedCommands.registerCommand("armdowndelay1", armDownDelay1);
+    // }
 
-    private void configureAutoCommands() {
-        NamedCommands.registerCommand("Intake", intake.runIntake().withTimeout(AUTO_INTAKE_EVENT_SECONDS));
-        // Alias for lowercase marker names in Choreo/PathPlanner.
-        NamedCommands.registerCommand("intake", intake.runIntake().withTimeout(AUTO_INTAKE_EVENT_SECONDS));
-        NamedCommands.registerCommand("intaketest", intake.runIntake().withTimeout(2));
-        NamedCommands.registerCommand("Shoot", autoShootEventCommand());
-        NamedCommands.registerCommand("shoot", autoShootEventCommand());
-        // NamedCommands.registerCommand("Climb", climbSubsystem.moveOneOutputRevolutionCommand());
-        // NamedCommands.registerCommand("climb", climbSubsystem.moveOneOutputRevolutionCommand());
-        // NamedCommands.registerCommand("ClimbUp", climbSubsystem.moveOneOutputRevolutionCommand());
-        // NamedCommands.registerCommand("climbup", climbSubsystem.moveOneOutputRevolutionCommand());
-        // Immediate arm down for starting autos.
-        Command armDownAuto = intakeArm.moveDownCommand();
-        NamedCommands.registerCommand("ArmDown", armDownAuto);
-        NamedCommands.registerCommand("armdown", armDownAuto);
-        // delayed version.
-        Command armDownDelay1 = Commands.sequence(
-                Commands.waitSeconds(1.0),
-                intakeArm.moveDownCommand());
-        NamedCommands.registerCommand("ArmDownDelay1", armDownDelay1);
-        NamedCommands.registerCommand("armdowndelay1", armDownDelay1);
-    }
 
-
-    private Command autoShootEventCommand() {
+    // private Command autoShootEventCommand() {
        
-        return Commands.deadline(
-                Commands.waitSeconds(AUTO_SHOOT_EVENT_SECONDS),
-                shooter.runShoot(),
-                Commands.run(drive::stop))
-                .finallyDo(interrupted -> {
-                    shooter.stop();
-                    drive.stop();
-                });
-    }
+    //     return Commands.deadline(
+    //             Commands.waitSeconds(AUTO_SHOOT_EVENT_SECONDS),
+    //             shooter.runShoot(),
+    //             Commands.run(drive::stop))
+    //             .finallyDo(interrupted -> {
+    //                 shooter.stop();
+    //                 drive.stop();
+    //             });
+    // }
 
 
-    private Command hardAutoCommand() {
-        double backSeconds = 0.5;
-        double direction = 1.0;
-        Command driveBack = Commands.run(
-                () -> drive.runVelocity(new ChassisSpeeds(HARD_AUTO_BACK_SPEED_MPS * direction, 0.0, 0.0)),
-                drive)
-                .withTimeout(backSeconds)
-                .andThen(Commands.runOnce(drive::stop, drive));
+    // private Command hardAutoCommand() {
+    //     double backSeconds = 0.5;
+    //     double direction = 1.0;
+    //     Command driveBack = Commands.run(
+    //             () -> drive.runVelocity(new ChassisSpeeds(HARD_AUTO_BACK_SPEED_MPS * direction, 0.0, 0.0)),
+    //             drive)
+    //             .withTimeout(backSeconds)
+    //             .andThen(Commands.runOnce(drive::stop, drive));
 
 
-        return Commands.sequence(
-            Commands.race(driveBack,Commands.waitSeconds(0.5)),
+    //     return Commands.sequence(
+    //         Commands.race(driveBack,Commands.waitSeconds(0.5)),
                
-                Commands.runOnce(drive::stop, drive),
-                Commands.waitSeconds(1.0),
-                intakeArm.moveDownCommand(),
-                intake.runIntake().withTimeout(2),
-                stagedShootCommand6ft().withTimeout(AUTO_SHOOT_EVENT_SECONDS));
-    }
+    //             Commands.runOnce(drive::stop, drive),
+    //             Commands.waitSeconds(1.0),
+    //             intakeArm.moveDownCommand(),
+    //             intake.runIntake().withTimeout(2),
+    //             stagedShootCommand6ft().withTimeout(AUTO_SHOOT_EVENT_SECONDS));
+    // }
 
 
     /**
@@ -337,79 +328,81 @@ public class RobotContainer {
 //                 drive.getPose(),
 //                 hubTarget);
 //     }
-    private Command stagedShootCommand() {
-        return Commands.sequence(
+    // private Command stagedShootCommand() {
+    //     return Commands.sequence(
                
-                Commands.run(
-                        () -> shooter.setTargets(
-                                ShooterConstants.TALON_2_INCH_TARGET_RPM,
-                                ShooterConstants.TALON_3_INCH_TARGET_RPM,
-                                0.0,
-                                0.0),
-                        shooter).withTimeout(SHOOT_STAGE1_SECONDS),
-                Commands.run(
-                        () -> shooter.setTargets(
-                                ShooterConstants.TALON_2_INCH_TARGET_RPM,
-                                ShooterConstants.TALON_3_INCH_TARGET_RPM,
-                                ShooterConstants.NEO_550_SPEED_PERCENT,
-                                ShooterConstants.ROLLER_SPEED_PERCENT),
-                        shooter).withTimeout(SHOOT_STAGE2_SECONDS),
-                shooter.runShoot())
-                .finallyDo(interrupted -> shooter.stop());
-    }
-    private Command stagedShootCommand6ft() {
-        return Commands.sequence(
+    //             Commands.run(
+    //                     () -> shooter.setTargets(
+    //                             ShooterConstants.TALON_2_INCH_TARGET_RPM,
+    //                             ShooterConstants.TALON_3_INCH_TARGET_RPM,
+    //                             0.0,
+    //                             0.0),
+    //                     shooter).withTimeout(SHOOT_STAGE1_SECONDS),
+    //             Commands.run(
+    //                     () -> shooter.setTargets(
+    //                             ShooterConstants.TALON_2_INCH_TARGET_RPM,
+    //                             ShooterConstants.TALON_3_INCH_TARGET_RPM,
+    //                             ShooterConstants.NEO_550_SPEED_PERCENT,
+    //                             ShooterConstants.ROLLER_SPEED_PERCENT),
+    //                     shooter).withTimeout(SHOOT_STAGE2_SECONDS),
+    //             shooter.runShoot())
+    //             .finallyDo(interrupted -> shooter.stop());
+    // }
+    // private Command stagedShootCommand6ft() {
+    //     return Commands.sequence(
                
-                Commands.run(
-                        () -> shooter.setTargets(
-                                ShooterConstants.TALON_2_INCH_TARGET_RPM_6ft,
-                                ShooterConstants.TALON_3_INCH_TARGET_RPM_6ft,
-                                0.0,
-                                0.0),
-                        shooter).withTimeout(SHOOT_STAGE1_SECONDS),
-                Commands.run(
-                        () -> shooter.setTargets(
-                                ShooterConstants.TALON_2_INCH_TARGET_RPM_6ft,
-                                ShooterConstants.TALON_3_INCH_TARGET_RPM_6ft,
-                                ShooterConstants.NEO_550_SPEED_PERCENT,
-                                ShooterConstants.ROLLER_SPEED_PERCENT),
-                        shooter).withTimeout(SHOOT_STAGE2_SECONDS),
-                shooter.runShoot())
-                .finallyDo(interrupted -> shooter.stop());
-    }
+    //             Commands.run(
+    //                     () -> shooter.setTargets(
+    //                             ShooterConstants.TALON_2_INCH_TARGET_RPM_6ft,
+    //                             ShooterConstants.TALON_3_INCH_TARGET_RPM_6ft,
+    //                             0.0,
+    //                             0.0),
+    //                     shooter).withTimeout(SHOOT_STAGE1_SECONDS),
+    //             Commands.run(
+    //                     () -> shooter.setTargets(
+    //                             ShooterConstants.TALON_2_INCH_TARGET_RPM_6ft,
+    //                             ShooterConstants.TALON_3_INCH_TARGET_RPM_6ft,
+    //                             ShooterConstants.NEO_550_SPEED_PERCENT,
+    //                             ShooterConstants.ROLLER_SPEED_PERCENT),
+    //                     shooter).withTimeout(SHOOT_STAGE2_SECONDS),
+    //             shooter.runShoot())
+    //             .finallyDo(interrupted -> shooter.stop());
+    // }
 
 
-    private Command stagedShootCommand7ft() {
-        return Commands.sequence(
+    // private Command stagedShootCommand7ft() {
+    //     return Commands.sequence(
                
-                Commands.run(
-                        () -> shooter.setTargets(
-                                ShooterConstants.TALON_2_INCH_TARGET_RPM_7ft,
-                                ShooterConstants.TALON_3_INCH_TARGET_RPM_7ft,
-                                0.0,
-                                0.0),
-                        shooter).withTimeout(SHOOT_STAGE1_SECONDS),
-                Commands.run(
-                        () -> shooter.setTargets(
-                                ShooterConstants.TALON_2_INCH_TARGET_RPM_7ft,
-                                ShooterConstants.TALON_3_INCH_TARGET_RPM_7ft,
-                                ShooterConstants.NEO_550_SPEED_PERCENT,
-                                ShooterConstants.ROLLER_SPEED_PERCENT),
-                        shooter).withTimeout(SHOOT_STAGE2_SECONDS),
-                shooter.runShoot())
-                .finallyDo(interrupted -> shooter.stop());
-    }
+    //             Commands.run(
+    //                     () -> shooter.setTargets(
+    //                             ShooterConstants.TALON_2_INCH_TARGET_RPM_7ft,
+    //                             ShooterConstants.TALON_3_INCH_TARGET_RPM_7ft,
+    //                             0.0,
+    //                             0.0),
+    //                     shooter).withTimeout(SHOOT_STAGE1_SECONDS),
+    //             Commands.run(
+    //                     () -> shooter.setTargets(
+    //                             ShooterConstants.TALON_2_INCH_TARGET_RPM_7ft,
+    //                             ShooterConstants.TALON_3_INCH_TARGET_RPM_7ft,
+    //                             ShooterConstants.NEO_550_SPEED_PERCENT,
+    //                             ShooterConstants.ROLLER_SPEED_PERCENT),
+    //                     shooter).withTimeout(SHOOT_STAGE2_SECONDS),
+    //             shooter.runShoot())
+    //             .finallyDo(interrupted -> shooter.stop());
+    // }
 
 
     private void configureButtonBindings() {
         if (DRIVE_ENABLED) {
             drive.setDefaultCommand(
-                    AkitDriveCommands.joystickDrive(
+                    AkitDriveCommands.joystickDriveWithAim(
                             drive,
                             () -> controlsInverted ? -controller.getLeftY() : controller.getLeftY(),
                             () -> controlsInverted ? -controller.getLeftX() : controller.getLeftX(),
                             () -> controller.getRightX(),
-                            () -> true));
+                            () -> true,
+                            () -> controller.leftTrigger().getAsBoolean(),
+                            AIM_TARGET));
         } else {
             drive.setDefaultCommand(Commands.run(drive::stop, drive));
         }
@@ -454,9 +447,9 @@ public class RobotContainer {
 
 
        
-        controller.y()
-                .whileTrue(intake.runIntake())
-                .onFalse(intake.stopIntake());
+        // controller.y()
+        //         .whileTrue(intake.runIntake())
+        //         .onFalse(intake.stopIntake());
 
 
        
@@ -464,22 +457,9 @@ public class RobotContainer {
 
        
       
-        var leftBumper = controller.leftBumper();
-        var rightBumper = controller.rightBumper();
-        var leftTrigger = controller.leftTrigger();
+      
 
-
-        
-        leftBumper.onTrue(
-    AkitDriveCommands.joystickDriveWithAim(
-        drive,
-        () -> controlsInverted ? -controller.getLeftY() : controller.getLeftY(),
-        () -> controlsInverted ? -controller.getLeftX() : controller.getLeftX(),
-        () -> controller.getRightX(),
-        () -> true,
-        () -> new Translation2d(11.915129661560059, 4.034599781036377)
-    )
-);
+     
                 
 
         // Auto-shoot only when BOTH LB and RB are held.
@@ -491,15 +471,19 @@ public class RobotContainer {
         // Wheel "X" lock only when LB + RB + LT are all held.
         // leftBumper.and(rightBumper).and(leftTrigger)
         //         .whileTrue(AkitDriveCommands.holdXLock(drive));
+        BUTTON_9.whileTrue(
+                Commands.run(drive::stopWithX, drive)
+                        .beforeStarting(drive::enableXLockBrakeMode)
+                        .finallyDo(drive::disableXLockBrakeMode));
 
 
        
-        controller.povDown()
-                .whileTrue(intakeArm.jogDownCommand())
-                .onFalse(Commands.runOnce(intakeArm::stop, intakeArm));
-        controller.povUp()
-                .whileTrue(intakeArm.jogUpCommand())
-                .onFalse(Commands.runOnce(intakeArm::stop, intakeArm));
+        // controller.povDown()
+        //         .whileTrue(intakeArm.jogDownCommand())
+        //         .onFalse(Commands.runOnce(intakeArm::stop, intakeArm));
+        // controller.povUp()
+        //         .whileTrue(intakeArm.jogUpCommand())
+        //         .onFalse(Commands.runOnce(intakeArm::stop, intakeArm));
 
 
         // controller.povRight().onTrue(climbSubsystem.moveOneOutputRevolutionCommand());
@@ -509,37 +493,34 @@ public class RobotContainer {
 
 
        
-        BUTTON_1.whileTrue(intake.runIntake()).onFalse(intake.stopIntake());
-        BUTTON_2.whileTrue(stagedShootCommand()).onFalse(shooter.stopCoralIntake());
-        BUTTON_3.whileTrue(stagedShootCommand6ft()).onFalse(shooter.stopCoralIntake());
-        BUTTON_4.whileTrue(stagedShootCommand7ft()).onFalse(shooter.stopCoralIntake());
-        BUTTON_5.onTrue(intakeArm.moveDownCommand());
-        BUTTON_6.onTrue(intakeArm.moveUpCommand());
-        BUTTON_7
-                .whileTrue(intakeArm.jogDownCommand())
-                .onFalse(Commands.runOnce(intakeArm::stop, intakeArm));
-        BUTTON_9.onTrue(Commands.runOnce(drive::stopWithX, drive));
-        BUTTON_8.whileTrue(intake.runOuttake()).onFalse(intake.stopIntake());
+    //     BUTTON_1.whileTrue(intake.runIntake()).onFalse(intake.stopIntake());
+    //     BUTTON_2.whileTrue(stagedShootCommand()).onFalse(shooter.stopCoralIntake());
+    //     BUTTON_3.whileTrue(stagedShootCommand6ft()).onFalse(shooter.stopCoralIntake());
+    //     BUTTON_4.whileTrue(stagedShootCommand7ft()).onFalse(shooter.stopCoralIntake());
+    //     BUTTON_5.onTrue(intakeArm.moveDownCommand());
+    //     BUTTON_6.onTrue(intakeArm.moveUpCommand());
+    //     BUTTON_7
+    //             .whileTrue(intakeArm.jogDownCommand())
+    //             .onFalse(Commands.runOnce(intakeArm::stop, intakeArm));
+    //     BUTTON_9.onTrue(Commands.runOnce(drive::stopWithX, drive));
+    //     BUTTON_8.whileTrue(intake.runOuttake()).onFalse(intake.stopIntake());
        
 
 
-        operatorPovDown
-                .whileTrue(intakeArm.jogDownCommand())
-                .onFalse(Commands.runOnce(intakeArm::stop, intakeArm));
-        operatorPovUp
-                .whileTrue(intakeArm.jogUpCommand())
-                .onFalse(Commands.runOnce(intakeArm::stop, intakeArm));
+    //     operatorPovDown
+    //             .whileTrue(intakeArm.jogDownCommand())
+    //             .onFalse(Commands.runOnce(intakeArm::stop, intakeArm));
+    //     operatorPovUp
+    //             .whileTrue(intakeArm.jogUpCommand())
+    //             .onFalse(Commands.runOnce(intakeArm::stop, intakeArm));
 
 
-        // new POVButton(operatorControl, 90).onTrue(climbSubsystem.moveOneOutputRevolutionCommand());
-        // new POVButton(operatorControl, 270).onTrue(climbSubsystem.moveOneOutputRevolutionDownCommand());
+    //     // new POVButton(operatorControl, 90).onTrue(climbSubsystem.moveOneOutputRevolutionCommand());
+    //     // new POVButton(operatorControl, 270).onTrue(climbSubsystem.moveOneOutputRevolutionDownCommand());
     }
-
-
     public Command getAutonomousCommand() {
         return autoChooser.get();
     }
-
 
     public void teleopInit() {
         // Teleop initialization if needed
@@ -556,19 +537,19 @@ public class RobotContainer {
     }
 
 
-    public Shooter getShooter() {
-        return shooter;
-    }
+    // public Shooter getShooter() {
+    //     return shooter;
+    // }
 
 
-    public Intake getIntake() {
-        return intake;
-    }
+    // public Intake getIntake() {
+    //     return intake;
+    // }
 
 
-    public IntakeArm getIntakeArm() {
-        return intakeArm;
-    }
+    // public IntakeArm getIntakeArm() {
+    //     return intakeArm;
+    // }
 
 
     // public climb getClimb() {

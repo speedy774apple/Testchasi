@@ -57,4 +57,12 @@ public interface ModuleIO {
 	/** Run the turn motor to the specified rotation. */
 	public default void setTurnPosition(Rotation2d rotation) {
 	}
+
+	/** Sets motor neutral mode to brake when supported by the implementation. */
+	public default void setNeutralBrakeIfSupported() {
+	}
+
+	/** Sets motor neutral mode to coast when supported by the implementation. */
+	public default void setNeutralCoastIfSupported() {
+	}
 }

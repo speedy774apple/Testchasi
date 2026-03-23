@@ -110,9 +110,9 @@ public class ModuleIOTalonFX implements ModuleIO {
 	public ModuleIOTalonFX(
 			SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration> constants) {
 		this.constants = constants;
-		driveTalon = new TalonFX(constants.DriveMotorId, TunerConstants.DrivetrainConstants.CANBusName);
-		turnTalon = new TalonFX(constants.SteerMotorId, TunerConstants.DrivetrainConstants.CANBusName);
-		cancoder = new CANcoder(constants.EncoderId, TunerConstants.DrivetrainConstants.CANBusName);
+		driveTalon = new TalonFX(constants.DriveMotorId);
+		turnTalon = new TalonFX(constants.SteerMotorId);
+		cancoder = new CANcoder(constants.EncoderId);
 
 		// Configure drive motor
 		var driveConfig = constants.DriveMotorInitialConfigs;
@@ -291,5 +291,20 @@ public class ModuleIOTalonFX implements ModuleIO {
 					case TorqueCurrentFOC -> positionTorqueCurrentRequest.withPosition(
 							rotation.getRotations()).withSlot(0);
 				});
+	}
+
+	@Override
+	public void setNeutralBrakeIfSupported() {
+		setNeutralMode(NeutralModeValue.Brake);
+	}
+
+	@Override
+	public void setNeutralCoastIfSupported() {
+		setNeutralMode(NeutralModeValue.Coast);
+	}
+
+	private void setNeutralMode(NeutralModeValue neutralMode) {
+		tryUntilOk(3, () -> driveTalon.setNeutralMode(neutralMode));
+		tryUntilOk(3, () -> turnTalon.setNeutralMode(neutralMode));
 	}
 }

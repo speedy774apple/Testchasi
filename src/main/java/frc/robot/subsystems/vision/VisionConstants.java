@@ -24,11 +24,13 @@ public final class VisionConstants {
 
     // All positions in meters, angles in radians
     public static final Transform3d[] vehicleToCameras = {
+        
 
             // Front (Top Camera) - FR
-            new Transform3d(
-                    new Translation3d(0.08263, 0.26284, 0.67376),
-                    new Rotation3d(0, Units.degreesToRadians(15), Units.degreesToRadians(-15))),
+           // Front Diagonal Camera (pitched up 10°)
+new Transform3d(
+        new Translation3d(0.2921, 0.2921, 0.15875),
+        new Rotation3d(0, Units.degreesToRadians(10), Units.degreesToRadians(45))),
 
             // Back Left - BL
             new Transform3d(

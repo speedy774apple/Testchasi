@@ -13,6 +13,23 @@
 
 package frc.robot.commands;
 
+import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.controller.ProfiledPIDController;
+import edu.wpi.first.math.filter.SlewRateLimiter;
+import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Transform2d;
+import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.math.trajectory.TrapezoidProfile;
+import edu.wpi.first.math.util.Units;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.DriverStation.Alliance;
+import edu.wpi.first.wpilibj.Timer;
+import edu.wpi.first.wpilibj.RobotBase;
+import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.Commands;
+import frc.robot.subsystems.drive.Drive;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.LinkedList;
@@ -22,43 +39,23 @@ import java.util.function.Supplier;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.controller.ProfiledPIDController;
-import edu.wpi.first.math.filter.SlewRateLimiter;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.trajectory.TrapezoidProfile;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import frc.robot.subsystems.drive.Drive;
-
 public class AkitDriveCommands {
-private static final double DEADBAND = 0.1;
-private static final double ROTATION_DEADBAND = 0.05; // Smaller deadband for rotation
-private static final double SPEED_SCALE = 0.65; // Scale down max speed (0.25 = 25% of max speed)
-private static final double ROTATION_SCALE = 0.50; // Scale down max rotation (0.25 = 25% of max rotation)
-	private static final double ANGLE_KP = 0.5;
-	private static final double ANGLE_KD = 0.0;
+	private static final double DEADBAND = 0.1;
+	private static final double ROTATION_DEADBAND = 0.05; // Smaller deadband for rotation
+	private static final double SPEED_SCALE = 0.3; // Scale down max speed (0.3 = 30% of max speed)
+	private static final double ANGLE_KP = 5.0;
+	private static final double ANGLE_KD = 0.4;
 	private static final double ANGLE_MAX_VELOCITY = 8.0;
 	private static final double ANGLE_MAX_ACCELERATION = 20.0;
-	// Slower constraints for auto-aim so it doesn't spin too fast.
-	private static final double AIM_ANGLE_MAX_VELOCITY = 4.0;
-	private static final double AIM_ANGLE_MAX_ACCELERATION = 8.0;
 	private static final double FF_START_DELAY = 2.0; // Secs
-	private static final double FF_RAMP_RATE = 0.1; 
-	private static final double WHEEL_RADIUS_MAX_VELOCITY = 0.25; 
-	private static final double WHEEL_RADIUS_RAMP_RATE = 0.05; 
+	private static final double FF_RAMP_RATE = 0.1; // Volts/Sec
+	private static final double WHEEL_RADIUS_MAX_VELOCITY = 0.25; // Rad/Sec
+	private static final double WHEEL_RADIUS_RAMP_RATE = 0.05; // Rad/Sec^2
 
 	private AkitDriveCommands() {
 	}
 
-	static Translation2d getLinearVelocityFromJoysticks(double x, double y) {
+	private static Translation2d getLinearVelocityFromJoysticks(double x, double y) {
 		// Apply deadband to each axis independently to avoid unintended diagonal drift
 		double xProcessed = MathUtil.applyDeadband(x, DEADBAND);
 		double yProcessed = MathUtil.applyDeadband(y, DEADBAND);
@@ -105,7 +102,7 @@ private static final double ROTATION_SCALE = 0.50; // Scale down max rotation (0
 					ChassisSpeeds speeds = new ChassisSpeeds(
 							linearVelocity.getX() * drive.getMaxLinearSpeedMetersPerSec() * SPEED_SCALE,
 							linearVelocity.getY() * drive.getMaxLinearSpeedMetersPerSec() * SPEED_SCALE,
-							omega * drive.getMaxAngularSpeedRadPerSec() * ROTATION_SCALE);
+							omega * drive.getMaxAngularSpeedRadPerSec() * SPEED_SCALE);
 
 					// Convert to field-relative if requested
 					ChassisSpeeds finalSpeeds = speeds;
@@ -132,7 +129,147 @@ private static final double ROTATION_SCALE = 0.50; // Scale down max rotation (0
 	 * Robot-relative drive command (default, no field-relative option).
 	 * Convenience method that defaults to robot-relative mode.
 	 */
-	
+	public static Command joystickDrive(
+			Drive drive,
+			DoubleSupplier xSupplier,
+			DoubleSupplier ySupplier,
+			DoubleSupplier omegaSupplier) {
+		return joystickDrive(drive, xSupplier, ySupplier, omegaSupplier, () -> false);
+	}
+
+	private static final double AIM_KP = 3.0;
+	private static final double AIM_KD = 0.8;
+	private static final double AIM_ANGLE_TOLERANCE_RAD = Math.toRadians(0.8);
+	private static final double AIM_UNLOCK_TOLERANCE_RAD = Math.toRadians(2.0);
+	private static final double AIM_MAX_SPEED_SCALE = 0.42;
+	private static final double AIM_MAX_ACCEL_RAD_PER_SEC2 = 7.0;
+	private static final double AIM_OMEGA_SLEW_RAD_PER_SEC2 = 9.0;
+	private static final double AIM_LOCK_OMEGA_THRESHOLD_RAD_PER_SEC = 0.2;
+	private static final double AIM_MIN_TRANSLATION_SCALE = 0.70;
+	private static final double AIM_SHOOTER_BACK_OFFSET_METERS = Units.inchesToMeters(6.261);
+
+	/**
+	 * Drive with optional aim-to-point: when aimButton is pressed, robot faces aimTarget,
+	 * right stick is disabled, and left stick still controls translation (field-relative).
+	 */
+	public static Command joystickDriveWithAim(
+			Drive drive,
+			DoubleSupplier xSupplier,
+			DoubleSupplier ySupplier,
+			DoubleSupplier omegaSupplier,
+			Supplier<Boolean> useFieldRelative,
+			Supplier<Boolean> aimButton,
+			Translation2d aimTarget) {
+		ProfiledPIDController aimController = new ProfiledPIDController(
+				AIM_KP,
+				0.0,
+				AIM_KD,
+				new TrapezoidProfile.Constraints(
+						drive.getMaxAngularSpeedRadPerSec() * AIM_MAX_SPEED_SCALE,
+						AIM_MAX_ACCEL_RAD_PER_SEC2));
+		aimController.enableContinuousInput(-Math.PI, Math.PI);
+		aimController.setTolerance(AIM_ANGLE_TOLERANCE_RAD, AIM_LOCK_OMEGA_THRESHOLD_RAD_PER_SEC);
+		SlewRateLimiter aimOmegaLimiter = new SlewRateLimiter(AIM_OMEGA_SLEW_RAD_PER_SEC2);
+		final boolean[] aimLocked = { false };
+		final boolean[] wasAiming = { false };
+
+		return Commands.run(
+				() -> {
+					double rawX = xSupplier.getAsDouble();
+					double rawY = ySupplier.getAsDouble();
+					Translation2d linearVelocity = getLinearVelocityFromJoysticks(rawX, rawY);
+
+					double omegaRadPerSec;
+					double translationScale = 1.0;
+					boolean aiming = aimButton.get();
+					if (aiming) {
+						// Aim mode: opposite side (back) faces target, ignore right stick
+						Pose2d pose = drive.getPose();
+						Translation2d shooterFieldPosition = pose
+								.transformBy(new Transform2d(-AIM_SHOOTER_BACK_OFFSET_METERS, 0.0, new Rotation2d()))
+								.getTranslation();
+						Rotation2d angleToTarget = aimTarget.minus(shooterFieldPosition).getAngle().plus(Rotation2d.k180deg);
+						double measurementRad = drive.getRotation().getRadians();
+						double setpointRad = angleToTarget.getRadians();
+						double errorRad = angleToTarget.minus(drive.getRotation()).getRadians();
+						double maxAimOmegaRadPerSec = drive.getMaxAngularSpeedRadPerSec() * AIM_MAX_SPEED_SCALE;
+						double absErrorRad = Math.abs(errorRad);
+
+						// On initial LT press, reset controller state to avoid a one-cycle jump.
+						if (!wasAiming[0]) {
+							aimController.reset(measurementRad);
+							aimOmegaLimiter.reset(0.0);
+							aimLocked[0] = false;
+						}
+
+						if (aimLocked[0] && Math.abs(errorRad) <= AIM_UNLOCK_TOLERANCE_RAD) {
+							omegaRadPerSec = 0.0;
+						} else {
+							aimLocked[0] = false;
+							double desiredOmegaRadPerSec = MathUtil.clamp(
+									aimController.calculate(measurementRad, setpointRad),
+									-maxAimOmegaRadPerSec,
+									maxAimOmegaRadPerSec);
+							omegaRadPerSec = aimOmegaLimiter.calculate(desiredOmegaRadPerSec);
+
+							if (Math.abs(errorRad) <= AIM_ANGLE_TOLERANCE_RAD && aimController.atSetpoint()) {
+								aimLocked[0] = true;
+								omegaRadPerSec = 0.0;
+								aimController.reset(measurementRad);
+								aimOmegaLimiter.reset(0.0);
+							}
+						}
+
+						// While large heading correction is in progress, slightly reduce translation
+						// so field-relative direction feels smoother to the driver.
+						double errorFraction = MathUtil.clamp(absErrorRad / Math.PI, 0.0, 1.0);
+						translationScale = 1.0 - (1.0 - AIM_MIN_TRANSLATION_SCALE) * errorFraction;
+					} else {
+						aimLocked[0] = false;
+						aimController.reset(drive.getRotation().getRadians());
+						aimOmegaLimiter.reset(0.0);
+						double rawOmega = omegaSupplier.getAsDouble();
+						double omega = MathUtil.applyDeadband(rawOmega, ROTATION_DEADBAND);
+						omega = Math.copySign(omega * omega, omega);
+						omegaRadPerSec = omega * drive.getMaxAngularSpeedRadPerSec() * SPEED_SCALE;
+					}
+					wasAiming[0] = aiming;
+
+					ChassisSpeeds speeds = new ChassisSpeeds(
+							linearVelocity.getX() * drive.getMaxLinearSpeedMetersPerSec() * SPEED_SCALE * translationScale,
+							linearVelocity.getY() * drive.getMaxLinearSpeedMetersPerSec() * SPEED_SCALE * translationScale,
+							omegaRadPerSec);
+
+					if (useFieldRelative.get()) {
+						boolean isFlipped = DriverStation.getAlliance().isPresent()
+								&& DriverStation.getAlliance().get() == Alliance.Red
+								&& !RobotBase.isSimulation();
+						Rotation2d currentRotation = drive.getRotation();
+						speeds = ChassisSpeeds.fromFieldRelativeSpeeds(
+								speeds,
+								isFlipped
+										? currentRotation.plus(new Rotation2d(Math.PI))
+										: currentRotation);
+					}
+
+					drive.runVelocity(speeds);
+				},
+				drive);
+	}
+
+	/**
+	 * Test command to force rotation - use this to verify rotation works.
+	 * Rotates at 30 degrees/second (0.524 rad/s).
+	 */
+	public static Command testRotation(Drive drive) {
+		return Commands.run(
+			() -> {
+				// Force pure rotation: 30 deg/sec = 0.524 rad/s
+				ChassisSpeeds testSpeeds = new ChassisSpeeds(0.0, 0.0, Math.toRadians(30));
+				drive.runVelocity(testSpeeds);
+			},
+			drive);
+	}
 
 	/**
 	 * Field relative drive command using joystick for linear control and PID for
@@ -186,78 +323,7 @@ private static final double ROTATION_SCALE = 0.50; // Scale down max rotation (0
 				// Reset PID controller when command starts
 				.beforeStarting(() -> angleController.reset(drive.getRotation().getRadians()));
 	}
-public static Command joystickDriveWithAim(
-        Drive drive,
-        DoubleSupplier xSupplier,
-        DoubleSupplier ySupplier,
-        DoubleSupplier omegaSupplier, // Added back for manual control
-        Supplier<Boolean> aimButton,
-        Supplier<Translation2d> aimTargetSupplier) {
 
-    ProfiledPIDController angleController = new ProfiledPIDController(
-            ANGLE_KP, 0.0, ANGLE_KD,
-            new TrapezoidProfile.Constraints(ANGLE_MAX_VELOCITY, ANGLE_MAX_ACCELERATION));
-    angleController.enableContinuousInput(-Math.PI, Math.PI);
-
-    return Commands.run(
-            () -> {
-                Translation2d linearVelocity = getLinearVelocityFromJoysticks(
-                        xSupplier.getAsDouble(),
-                        ySupplier.getAsDouble());
-
-                double omega;
-                if (aimButton.get()) {
-                    // AUTO-AIM MODE
-                    Translation2d robotPoint = drive.getPose().getTranslation();
-                    Rotation2d targetAngle = aimTargetSupplier.get().minus(robotPoint).getAngle();
-                   targetAngle = targetAngle.plus(Rotation2d.fromDegrees(180));
-                  double error = targetAngle.minus(drive.getRotation()).getRadians();
-
-                        if (Math.abs(error) < Units.degreesToRadians(20)) {
-                   omega = 0; // Stop rotating if within 1 degree
-                        } else {
-                 omega = angleController.calculate(drive.getRotation().getRadians(), drive.getRotation().getRadians() + error);
-                }
-
-                } else {
-                    // MANUAL MODE
-                    double rawOmega = MathUtil.applyDeadband(omegaSupplier.getAsDouble(), ROTATION_DEADBAND);
-                    omega = Math.copySign(rawOmega * rawOmega, rawOmega)
-                            * drive.getMaxAngularSpeedRadPerSec() * ROTATION_SCALE;
-                   
-                    // Reset PID so it doesn't "accumulate" while you're driving manually
-                    angleController.reset(drive.getRotation().getRadians());
-                }
-
-                ChassisSpeeds speeds = new ChassisSpeeds(
-                        linearVelocity.getX() * drive.getMaxLinearSpeedMetersPerSec() * SPEED_SCALE,
-                        linearVelocity.getY() * drive.getMaxLinearSpeedMetersPerSec() * SPEED_SCALE,
-                        omega);
-
-                // Use current alliance for field-relative flipping
-                boolean isFlipped = DriverStation.getAlliance().isPresent()
-                        && DriverStation.getAlliance().get() == Alliance.Red;
-               
-                drive.runVelocity(
-                        ChassisSpeeds.fromFieldRelativeSpeeds(
-                                speeds,
-                                isFlipped
-                                        ? drive.getRotation().plus(new Rotation2d(Math.PI))
-                                        : drive.getRotation()));
-            },
-            drive)
-            .beforeStarting(() -> angleController.reset(drive.getRotation().getRadians()))
-            .until(() ->  {
-                Translation2d targetPos = aimTargetSupplier.get();
-                Rotation2d targetAngle = targetPos.minus(drive.getPose().getTranslation())
-                                 .getAngle()
-                                 .plus(Rotation2d.fromDegrees(180));
-                double error = targetAngle.minus(drive.getRotation()).getRadians();
-                return Math.abs(error) < Units.degreesToRadians(20);
-            }).finallyDo(interrupted -> {
-    joystickDrive(drive, xSupplier, ySupplier, omegaSupplier, aimButton);
-});
-}
 	/**
 	 * Measures the velocity feedforward constants for the drive motors.
 	 *

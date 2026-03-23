@@ -1,5 +1,7 @@
 package frc.robot;
 
+import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.RobotBase;
 
 /**
@@ -18,8 +20,8 @@ public final class Constants {
 
 	public static final Mode simMode = Mode.SIM;
 	public static final Mode currentMode = RobotBase.isReal() ? Mode.REAL : simMode;
-	public static final String DRIVETRAIN_CAN_BUS = "Drivetrain";
-	public static final String SUBSYSTEMS_CAN_BUS = "Subsystems";
+	public static final String DRIVETRAIN_CAN_BUS = "rio";
+	public static final String SUBSYSTEMS_CAN_BUS = "rio";
 
 	public static final class LedTestConstants {
 		public static final boolean ENABLED = true;
@@ -28,6 +30,17 @@ public final class Constants {
 		public static final int RED = 40;
 		public static final int BLUE = 40;
 		public static final int GREEN = 40;
+	}
+
+	public static final class OdometryConstants {
+		/**
+		 * Placeholder startup pose used when odometry boots before any vision update.
+		 * Replace these values with your measured field X/Y/theta when ready.
+		 */
+		public static final Pose2d STARTUP_POSE = new Pose2d(
+				13.02, // meters (X from blue origin)
+				4.028, // meters (Y from blue origin)
+				Rotation2d.fromDegrees(0.0)); // heading in degrees
 	}
 	
 

@@ -63,7 +63,7 @@ public class Module {
 		for (int i = 0; i < sampleCount; i++) {
 			double positionMeters = inputs.odometryDrivePositionsRad[i] * constants.WheelRadius;
 			Rotation2d angle = inputs.odometryTurnPositions[i];
-			odometryPositions[i] = new SwerveModulePosition(-positionMeters, angle);
+			odometryPositions[i] = new SwerveModulePosition(positionMeters, angle);
 		}
 
 		// Update alerts
@@ -122,6 +122,16 @@ public class Module {
 	public void stop() {
 		io.setDriveOpenLoop(0.0);
 		io.setTurnOpenLoop(0.0);
+	}
+
+	/** Sets neutral mode to brake when the IO implementation supports it. */
+	public void setNeutralBrakeIfSupported() {
+		io.setNeutralBrakeIfSupported();
+	}
+
+	/** Sets neutral mode to coast when the IO implementation supports it. */
+	public void setNeutralCoastIfSupported() {
+		io.setNeutralCoastIfSupported();
 	}
 
 	/** Returns the current turn angle of the module. */

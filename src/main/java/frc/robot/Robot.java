@@ -146,7 +146,6 @@ public class Robot extends LoggedRobot {
 			CommandScheduler.getInstance().schedule(m_autonomousCommand);
 		}
 	}
-
 	/** This function is called periodically during autonomous. */
 	@Override
 	public void autonomousPeriodic() {

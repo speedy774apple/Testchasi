@@ -22,13 +22,10 @@ import edu.wpi.first.math.util.Units;
 import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.AngularVelocity;
 import java.util.Queue;
-import frc.robot.Constants;
 
 /** IO implementation for Pigeon 2. */
 public class GyroIOPigeon2 implements GyroIO {
-	private final Pigeon2 pigeon = new Pigeon2(
-			TunerConstants.DrivetrainConstants.Pigeon2Id,
-			Constants.DRIVETRAIN_CAN_BUS);
+	private final Pigeon2 pigeon = new Pigeon2(TunerConstants.DrivetrainConstants.Pigeon2Id);
 	private final StatusSignal<Angle> yaw = pigeon.getYaw();
 	private final Queue<Double> yawPositionQueue;
 	private final Queue<Double> yawTimestampQueue;
